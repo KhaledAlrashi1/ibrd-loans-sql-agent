@@ -376,6 +376,56 @@ pre.sql {
 .foot p { margin: 0 0 6px; max-width: 68ch; }
 .foot a { color: var(--ink-2); }
 
+/* ---------- wide screens (>= 1024 px) ----------
+   Below this width nothing changes. Above it the page becomes a workspace: title and numbers side by side,
+   the question box and examples on the left with the region chart under them, and the answer on the right, so
+   clicking an example never pushes the answer below the fold. Trust and data coverage follow, full width.
+   The answer column is about as wide as the old single column, so answer cards keep the width they were
+   designed for. The breakpoint matches WIDE in components/Ask.tsx. */
+.idle-card { display: none; }
+@media (min-width: 1024px) {
+  .wrap { max-width: 1320px; padding: 0 40px; }
+
+  .top {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); column-gap: 64px; align-items: end;
+    grid-template-areas: "bar bar" "text stats"; padding: 14px 0 40px;
+  }
+  .top-bar { grid-area: bar; margin-bottom: 8px; }
+  .top-text { grid-area: text; }
+  .top h1 { font-size: 46px; line-height: 52px; margin-bottom: 14px; }
+  .top .lede { max-width: 54ch; }
+  .top .stats { grid-area: stats; margin-top: 0; }
+  .stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+  .stats dd { font-size: 34px; }
+
+  main {
+    display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); column-gap: 48px;
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas: "panel result" "chart result" "trust trust" "data data";
+    border-top: 1px solid var(--hairline); padding-top: 32px;
+  }
+  .ask-panel { grid-area: panel; }
+  .result-area { grid-area: result; align-self: start; margin-bottom: 40px; scroll-margin-top: 24px; }
+  .chart.region-chart { grid-area: chart; align-self: start; max-width: none; margin-top: 8px; }
+  .trust { grid-area: trust; border-top: 1px solid var(--hairline); padding-top: 28px; }
+  .data-panel { grid-area: data; }
+
+  .ask { margin-top: 0; }
+  /* The left column is narrow: the tag goes under the question, as on a phone. */
+  .examples button { grid-template-columns: 1fr auto; grid-template-areas: "q arrow" "tag arrow"; }
+  .ex-tag { margin-top: 2px; }
+
+  .idle-card {
+    display: block; border: 1px dashed var(--rule); border-radius: 16px; padding: 28px; min-height: 320px;
+  }
+  .idle-head { font: 400 22px/30px var(--serif); margin: 0 0 8px; color: var(--ink); }
+  .idle-body { font-size: 15px; line-height: 22px; color: var(--ink-2); margin: 0 0 28px; max-width: 52ch; text-wrap: pretty; }
+  .idle-ghost { display: grid; gap: 14px; }
+  .idle-ghost .sk { animation: none; opacity: 0.7; }
+
+  .trust-row, .tag-row { grid-template-columns: 10rem 1fr; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .step.active .step-mark { border-top-color: var(--accent); }

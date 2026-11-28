@@ -44,6 +44,7 @@ layers, with its own per-session limits (layer 5).
 | Preview deploys using up production limits or serving its cache | Redis keys namespaced by `VERCEL_ENV` | `test_redis_keys_are_namespaced_by_vercel_env` |
 | Limits bypassed when Redis is down | Fail closed: no model call | `test_redis_down_fails_closed`, `test_no_redis_on_vercel_fails_closed` |
 | Visitor IPs stored | Salted sha256 prefix only | `test_ip_is_stored_hashed` |
+| Visitor tracking on the page | Vercel Web Analytics only: page views, no cookies, visitor hash reset daily by Vercel; questions are never sent to it | none (Vercel feature, `web/src/app/layout.tsx`) |
 | Cost abuse in the fallback app | Input cap, per-session cap, answer cache, workspace spend cap | `test_empty_and_long_input_make_no_call`, `test_session_cap_disables_input`, `test_session_cap_counts_failed_calls`, `test_cache_hit_on_normalized_question_is_free` |
 
 ## Running the checks
