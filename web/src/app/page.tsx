@@ -21,11 +21,13 @@ export default function Home() {
         <div className="top-bar">
           <ThemeToggle />
         </div>
-        <h1>Ask the IBRD loan book</h1>
-        <p className="lede">
-          Ask in plain English. An AI writes the SQL, the app checks and runs it, and you see the SQL and every
-          assumption.
-        </p>
+        <div className="top-text">
+          <h1>Ask the IBRD loan book</h1>
+          <p className="lede">
+            Ask in plain English. An AI writes the SQL, the app checks and runs it, and you see the SQL and every
+            assumption.
+          </p>
+        </div>
         <Stats stats={stats} />
       </header>
 

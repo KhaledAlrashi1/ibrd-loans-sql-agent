@@ -16,6 +16,7 @@ const TICK_MS = 150;            // each confirmed step, once the response is in
 const TIMEOUT_MS = 70_000;      // above the API's 60 s maximum duration
 const WAKING_AFTER_MS = 800;    // a warm /api/health answers well within this, so a warm page never shows "waking"
 const COUNT_FROM = 250;         // the character count appears only near the limit
+const WIDE = "(min-width: 1024px)"; // two-column layout in globals.css: examples left, answer right
 
 // What each example shows. Keyed by question so a regenerated examples.json with new questions fails the smoke
 // test instead of showing the wrong tag.
@@ -144,10 +145,20 @@ export function Ask({ examples }: { examples: ExamplesFile }) {
     reveal();
   }
 
-  /** On a phone the result area is below the examples: bring it into view (no jump if already visible). */
+  /** On a phone the result area is below the examples: bring it into view (no jump if already visible).
+   *  On a wide screen it sits beside the examples: scroll only if its top is off screen. */
   function reveal() {
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    requestAnimationFrame(() => resultRef.current?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" }));
+    requestAnimationFrame(() => {
+      const el = resultRef.current;
+      if (!el) return;
+      if (window.matchMedia(WIDE).matches) {
+        const top = el.getBoundingClientRect().top;
+        if (top >= 0 && top < window.innerHeight - 160) return;
+        return el.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+      }
+      el.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+    });
   }
 
   const count = text.trim().length;
@@ -155,45 +166,62 @@ export function Ask({ examples }: { examples: ExamplesFile }) {
 
   return (
     <>
-      <form className="ask" onSubmit={(e) => { e.preventDefault(); ask(text); }} noValidate>
-        <label htmlFor="q" className="sr-only">Your question about IBRD loans</label>
-        <div className="ask-row">
-          <input ref={input} id="q" name="q" type="text" autoComplete="off" spellCheck enterKeyHint="send"
-            placeholder="What does Chile owe?" value={text}
-            aria-invalid={problem ? true : undefined} aria-describedby="q-problem"
-            onChange={(e) => { setText(e.target.value); if (problem) setProblem(null); }} />
-          <button className="btn" type="submit" disabled={loading} aria-disabled={loading}>
-            {loading ? "Asking…" : "Ask"}
-          </button>
-        </div>
-        {count >= COUNT_FROM && (
-          <p className={over ? "count over" : "count"} aria-live={over ? "polite" : "off"}>
-            {count} / {MAX_QUESTION_CHARS}
+      <div className="ask-panel">
+        <form className="ask" onSubmit={(e) => { e.preventDefault(); ask(text); }} noValidate>
+          <label htmlFor="q" className="sr-only">Your question about IBRD loans</label>
+          <div className="ask-row">
+            <input ref={input} id="q" name="q" type="text" autoComplete="off" spellCheck enterKeyHint="send"
+              placeholder="What does Chile owe?" value={text}
+              aria-invalid={problem ? true : undefined} aria-describedby="q-problem"
+              onChange={(e) => { setText(e.target.value); if (problem) setProblem(null); }} />
+            <button className="btn" type="submit" disabled={loading} aria-disabled={loading}>
+              {loading ? "Asking…" : "Ask"}
+            </button>
+          </div>
+          {count >= COUNT_FROM && (
+            <p className={over ? "count over" : "count"} aria-live={over ? "polite" : "off"}>
+              {count} / {MAX_QUESTION_CHARS}
+            </p>
+          )}
+          <p id="q-problem" className="problem" role="alert">{problem}</p>
+          <p className="wake" role="status">
+            {server === "waking" && <><span className="wake-dot" aria-hidden="true" /><span>Starting the server, about 15&nbsp;s. Examples work now.</span></>}
           </p>
-        )}
-        <p id="q-problem" className="problem" role="alert">{problem}</p>
-        <p className="wake" role="status">
-          {server === "waking" && <><span className="wake-dot" aria-hidden="true" /><span>Starting the server, about 15&nbsp;s. Examples work now.</span></>}
-        </p>
-      </form>
+        </form>
 
-      <section aria-labelledby="examples-heading" className="examples-block">
-        <h2 id="examples-heading" className="section-head">Try an example · instant</h2>
-        <ul className="examples">
-          {examples.examples.map((e) => (
-            <li key={e.question}>
-              <button type="button" onClick={() => showExample(e)}
-                aria-current={view.kind === "answer" && view.data === e ? "true" : undefined}>
-                <span className="ex-q">{e.question}</span>
-                {EXAMPLE_TAGS[e.question] && <span className="ex-tag">{EXAMPLE_TAGS[e.question]}</span>}
-                <IconArrow />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+        <section aria-labelledby="examples-heading" className="examples-block">
+          <h2 id="examples-heading" className="section-head">Try an example · instant</h2>
+          <ul className="examples">
+            {examples.examples.map((e) => (
+              <li key={e.question}>
+                <button type="button" onClick={() => showExample(e)}
+                  aria-current={view.kind === "answer" && view.data === e ? "true" : undefined}>
+                  <span className="ex-q">{e.question}</span>
+                  {EXAMPLE_TAGS[e.question] && <span className="ex-tag">{EXAMPLE_TAGS[e.question]}</span>}
+                  <IconArrow />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       <div ref={resultRef} className="result-area">
+        {view.kind === "idle" && (
+          <div className="idle-card">
+            <p className="idle-head">Your answer appears here</p>
+            <p className="idle-body">
+              Pick an example or ask your own question. You see the answer, the SQL that produced it and every
+              assumption it made.
+            </p>
+            <div className="idle-ghost" aria-hidden="true">
+              <span className="sk sk-line" style={{ width: "55%" }} />
+              <span className="sk sk-line" style={{ width: "30%", height: 40 }} />
+              <span className="sk sk-small" style={{ width: "80%" }} />
+              <span className="sk sk-small" style={{ width: "65%" }} />
+            </div>
+          </div>
+        )}
         {view.kind === "loading" && <Progress step={view.step} question={view.question} wake={!view.woke ? "none" : server === "ready" ? "done" : "active"} />}
         {view.kind === "answer" && <AnswerCard key={`${view.data.question}-${view.data.source}`} data={view.data} onAsk={askNow} />}
         {view.kind === "notice" && <NoticeCard notice={view.notice} onRetry={() => ask(view.question)} />}

@@ -75,9 +75,9 @@ test("stat strip shows the numbers in stats.json (checked against pandas in test
   await expect(bars.locator(".val")).toHaveText(stats.outstanding_by_region.map((r) => usd(r.usd)));
 });
 
-test("page order: headline, subtitle, stats, ask box, examples, region chart, trust, data panel (390 and 1200 px)", async ({ page }) => {
+test("page order on a phone: headline, subtitle, stats, ask box, examples, region chart, trust, data panel (390 and 800 px)", async ({ page }) => {
   await mockAsk(page, {});
-  for (const width of [390, 1200]) {
+  for (const width of [390, 800]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const tops = await page.evaluate(() =>
@@ -85,6 +85,35 @@ test("page order: headline, subtitle, stats, ask box, examples, region chart, tr
         .map((sel) => document.querySelector(sel)!.getBoundingClientRect().top));
     for (let i = 1; i < tops.length; i++) expect(tops[i]).toBeGreaterThan(tops[i - 1]);
   }
+});
+
+test("wide screens (1024 and 1440 px): stats beside the title; examples left, answer right; trust and data below", async ({ page }) => {
+  await mockAsk(page, {});
+  for (const width of [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const box = (sel: string) => page.locator(sel).first().boundingBox().then((b) => b!);
+    const [h1, stats, form, ex, chart, result, trust, data] = await Promise.all(
+      ["h1", ".stats", "form.ask", ".examples-block", ".region-chart", ".result-area", ".trust", ".data-panel"].map(box));
+    expect(stats.x).toBeGreaterThan(h1.x + h1.width);                 // numbers to the right of the title
+    expect(form.y).toBeLessThan(ex.y);                                // left column: ask, examples, region chart
+    expect(ex.y).toBeLessThan(chart.y);
+    expect(result.x).toBeGreaterThan(ex.x + ex.width);                // answer column to the right
+    expect(Math.abs(result.y - form.y)).toBeLessThan(4);              // ... starting level with the ask box
+    expect(trust.y).toBeGreaterThan(Math.max(chart.y + chart.height, result.y + result.height));
+    expect(data.y).toBeGreaterThan(trust.y);
+    await noHorizontalScroll(page);
+
+    // Idle: a placeholder says where the answer goes. Clicking an example replaces it, in view, with no scroll.
+    await expect(page.getByText("Your answer appears here")).toBeVisible();
+    await page.locator(".examples button").nth(2).click();
+    await expect(page.getByText("Your answer appears here")).toHaveCount(0);
+    await expect(page.locator(".result-area .answer-q")).toBeInViewport();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByText("Your answer appears here")).toBeHidden();   // phones: unchanged, no placeholder
 });
 
 test("trust section: three statements, every number from trust.json (checked against the repo by tests/test_trust.py)", async ({ page }) => {
@@ -128,11 +157,14 @@ test("examples: a tag and an arrow on each row; the arrow moves on hover", async
   const arrow = rows.first().locator("svg");
   await rows.first().hover();
   await expect(arrow).toHaveCSS("transform", "matrix(1, 0, 0, 1, 2, 0)");
-  // Desktop: the tag sits on the question's line; 390 px: below it.
+  // Single column from 640 px: the tag sits on the question's line. 390 px, and the narrow left column on wide
+  // screens: below it.
   const sameLine = async () => rows.first().evaluate((b) => {
     const q = b.querySelector(".ex-q")!.getBoundingClientRect(), t = b.querySelector(".ex-tag")!.getBoundingClientRect();
     return t.top < q.bottom && t.left > q.right;
   });
+  expect(await sameLine()).toBe(false);
+  await page.setViewportSize({ width: 800, height: 900 });
   expect(await sameLine()).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await sameLine()).toBe(false);

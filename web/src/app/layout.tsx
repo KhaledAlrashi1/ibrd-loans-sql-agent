@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+
+// Vercel Web Analytics: page views only, no cookies. The script is served from this site's own
+// /_vercel/insights path and does nothing outside a Vercel deployment (dev and tests send nothing).
 
 // Self-hosted at build time by next/font: the browser never calls Google.
 const sans = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -38,7 +42,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
